@@ -1,0 +1,198 @@
+// ============================================================
+// Shawarma Express — схема БД (PostgreSQL)
+// ============================================================
+// Соответствует архитектуре: Menu Service, Location Service,
+// Order Service, User Service, Loyalty Service (задел на будущее).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------- MENU ----------------
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  sortOrder Int        @default(0)
+  menuItems MenuItem[]
+
+  @@map("categories")
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  name        String
+  description String   @default("")
+  imageUrl    String?
+  isActive    Boolean  @default(true) // глобальный флаг доступности позиции (не по точке)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sizes       SizeOption[]
+  addons      Addon[]
+  stopLists   PointStopList[]  // на каких точках позиция временно недоступна
+  orderLines  OrderLine[]
+
+  @@map("menu_items")
+}
+
+model SizeOption {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  label      String   // "S" / "M" / "L" / "Стандарт"
+  sublabel   String?  // "25 см" и т.п.
+  price      Int      // цена в гривнах (без копеек на этом этапе)
+  sortOrder  Int      @default(0)
+
+  @@map("size_options")
+}
+
+model Addon {
+  id         String   @id @default(cuid())
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  name       String
+  price      Int
+  sortOrder  Int      @default(0)
+
+  @@map("addons")
+}
+
+// ---------------- LOCATIONS ----------------
+
+model Point {
+  id                String   @id @default(cuid())
+  name              String
+  address           String
+  latitude          Float
+  longitude         Float
+  workingHoursFrom  String   // "10:00"
+  workingHoursTo    String   // "23:00"
+  deliveryRadiusKm  Float    @default(6)
+  isActive          Boolean  @default(true)
+
+  stopLists         PointStopList[]
+  orders            Order[]
+
+  @@map("points")
+}
+
+// Стоп-лист позиции на конкретной точке (позиция временно закончилась именно тут)
+model PointStopList {
+  id         String   @id @default(cuid())
+  pointId    String
+  point      Point    @relation(fields: [pointId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([pointId, menuItemId])
+  @@map("point_stop_lists")
+}
+
+// ---------------- USERS ----------------
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+
+  orders        Order[]
+  loyaltyAccount LoyaltyAccount?
+
+  @@map("users")
+}
+
+// ---------------- ORDERS ----------------
+
+enum FulfillmentMode {
+  PICKUP
+  DELIVERY
+}
+
+enum OrderStatus {
+  ACCEPTED
+  PREPARING
+  READY
+  IN_PROGRESS // "в дорозі" (доставка) либо "готово, чекає" — финальная активная стадия
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CARD
+  APPLE_PAY
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  NOT_REQUIRED // для оплаты наличными/картой при получении до факта оплаты
+}
+
+model Order {
+  id            String          @id @default(cuid())
+  orderNumber   String          @unique // человекочитаемый номер, например "1043"
+  userId        String?
+  user          User?           @relation(fields: [userId], references: [id])
+
+  mode          FulfillmentMode
+  pointId       String?
+  point         Point?          @relation(fields: [pointId], references: [id])
+  deliveryAddress String?
+
+  contactName   String
+  contactPhone  String
+
+  status        OrderStatus     @default(ACCEPTED)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus   @default(PENDING)
+
+  subtotal      Int
+  deliveryFee   Int             @default(0)
+  total         Int
+
+  lines         OrderLine[]
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@map("orders")
+}
+
+model OrderLine {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+  sizeLabel    String
+  addonsSnapshot Json   // снимок выбранных добавок на момент заказа (name+price)
+  quantity     Int
+  unitPrice    Int      // цена за единицу на момент заказа (не пересчитывается задним числом)
+  totalPrice   Int
+
+  @@map("order_lines")
+}
+
+// ---------------- LOYALTY (задел на будущее, без активной механики в MVP) ----------------
+
+model LoyaltyAccount {
+  id       String @id @default(cuid())
+  userId   String @unique
+  user     User   @relation(fields: [userId], references: [id])
+  points   Int    @default(0)
+
+  @@map("loyalty_accounts")
+}
