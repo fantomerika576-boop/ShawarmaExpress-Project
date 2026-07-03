@@ -1,0 +1,24 @@
+# Залежності
+node_modules/
+
+# Збірки
+dist/
+build/
+*.tsbuildinfo
+
+# Середовище
+.env
+.env.local
+
+# ОС / редактори
+.DS_Store
+.vscode/
+*.log
+
+# Prisma
+04-backend-api/prisma/dev.db
+
+# Xcode
+03-ios-app/**/.DS_Store
+*.xcuserstate
+xcuserdata/
