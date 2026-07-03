@@ -1,0 +1,15 @@
+{
+  "name": "shawarma-express-demo-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Легкий сервер без Docker/Postgres — той самий API-контракт, що і бойовий бекенд (04-backend-api), але дані в пам'яті. Для швидкого запуску та демонстрації.",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "cors": "^2.8.5"
+  }
+}

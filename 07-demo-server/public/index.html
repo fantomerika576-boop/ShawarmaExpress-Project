@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<title>Shawarma Express — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-dark:#1A1613;
+    --bg-dark-2:#241D18;
+    --bg-cream:#FAF6EF;
+    --card:#FFFFFF;
+    --flame:#E8542E;
+    --flame-dark:#C4411F;
+    --amber:#F5A623;
+    --brown:#4A2618;
+    --ink:#221D19;
+    --ink-soft:#6B5F56;
+    --line:#E9E1D6;
+    --success:#4C9A6A;
+    --paper:#FFFDF8;
+    --display:'Archivo Black', sans-serif;
+    --body:'Inter', sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0;
+    font-family:var(--body);
+    background:
+      radial-gradient(circle at 20% 15%, rgba(232,84,46,0.10), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(245,166,35,0.08), transparent 40%),
+      repeating-linear-gradient(90deg, #1e1712 0 2px, #1a1410 2px 34px),
+      var(--bg-dark);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 16px;
+    color:var(--ink);
+  }
+  .stage{display:flex; flex-direction:column; align-items:center; gap:18px;}
+  .stage-label{
+    font-family:var(--mono);
+    color:#C9BDAF;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+  }
+  .phone{
+    width:390px;
+    height:820px;
+    background:#0f0c0a;
+    border-radius:52px;
+    padding:14px;
+    box-shadow:0 40px 80px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.04) inset;
+    position:relative;
+  }
+  .notch{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    width:130px; height:28px; background:#0f0c0a; border-radius:0 0 18px 18px; z-index:50;
+  }
+  .screen{
+    width:100%; height:100%;
+    background:var(--bg-cream);
+    border-radius:38px;
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+  }
+  .statusbar{
+    height:44px; flex:0 0 auto;
+    display:flex; align-items:flex-end; justify-content:space-between;
+    padding:0 24px 6px; font-family:var(--mono); font-size:13px; font-weight:600; color:var(--ink);
+  }
+  .app-body{flex:1 1 auto; overflow-y:auto; position:relative;}
+  .app-body::-webkit-scrollbar{display:none;}
+
+  /* ---------- top header ---------- */
+  .topbar{
+    padding:4px 20px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:9px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg, var(--flame), var(--amber));
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--display); color:#fff; font-size:16px;
+  }
+  .brand-name{font-family:var(--display); font-size:14px; letter-spacing:.01em; color:var(--ink);}
+  .pin{
+    display:flex; align-items:center; gap:5px;
+    font-size:11.5px; color:var(--ink-soft); font-weight:600;
+  }
+  .pin b{color:var(--ink); font-weight:700;}
+
+  /* ---------- category chips ---------- */
+  .chips{display:flex; gap:8px; padding:0 20px 14px; overflow-x:auto;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; padding:9px 15px; border-radius:100px; font-size:13px; font-weight:700;
+    background:#fff; border:1.5px solid var(--line); color:var(--ink-soft); cursor:pointer;
+    white-space:nowrap; transition:.15s;
+  }
+  .chip.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+
+  /* ---------- item grid ---------- */
+  .grid{padding:2px 20px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .item-card{
+    background:var(--card); border-radius:18px; padding:10px; cursor:pointer;
+    border:1px solid var(--line); transition:.15s; position:relative;
+  }
+  .item-card:active{transform:scale(.97);}
+  .item-photo{
+    height:88px; border-radius:12px; margin-bottom:8px;
+    display:flex; align-items:center; justify-content:center; font-size:34px;
+  }
+  .item-name{font-size:13.5px; font-weight:700; color:var(--ink); line-height:1.25; margin-bottom:2px;}
+  .item-desc{font-size:11px; color:var(--ink-soft); line-height:1.3; margin-bottom:8px; min-height:14px;}
+  .item-foot{display:flex; align-items:center; justify-content:space-between;}
+  .item-price{font-family:var(--mono); font-weight:700; font-size:13px; color:var(--flame-dark);}
+  .add-btn{
+    width:26px;height:26px;border-radius:8px; background:var(--ink); color:#fff;
+    display:flex;align-items:center;justify-content:center; font-size:16px; border:none;
+  }
+  .badge-out{
+    position:absolute; inset:0; background:rgba(250,246,239,.88); border-radius:18px;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;
+    color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em;
+  }
+
+  /* ---------- bottom sheet ---------- */
+  .sheet-overlay{
+    position:absolute; inset:0; background:rgba(20,15,12,.5); z-index:80;
+    display:none; align-items:flex-end;
+  }
+  .sheet-overlay.open{display:flex;}
+  .sheet{
+    background:var(--paper); width:100%; border-radius:26px 26px 0 0;
+    max-height:88%; display:flex; flex-direction:column; animation:slideUp .28s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(40px); opacity:.6;} to{transform:translateY(0); opacity:1;}}
+  .sheet-handle{width:36px;height:4px;background:var(--line); border-radius:10px; margin:10px auto 6px;}
+  .sheet-scroll{overflow-y:auto; padding:6px 22px 14px;}
+  .sheet-photo{height:150px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:58px;margin-bottom:14px;}
+  .sheet-title{font-family:var(--display); font-size:18px; color:var(--ink); margin-bottom:4px;}
+  .sheet-desc{font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin-bottom:18px;}
+  .group-label{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:9px; font-weight:700;
+  }
+  .size-row{display:flex; gap:8px; margin-bottom:20px;}
+  .size-pill{
+    flex:1; text-align:center; padding:10px 6px; border-radius:12px; border:1.5px solid var(--line);
+    font-weight:700; font-size:12.5px; cursor:pointer; background:#fff; color:var(--ink);
+  }
+  .size-pill small{display:block; font-family:var(--mono); font-weight:600; color:var(--ink-soft); margin-top:2px; font-size:10px;}
+  .size-pill.active{border-color:var(--flame); background:#FFF3EE; color:var(--flame-dark);}
+  .addon-row{
+    display:flex; align-items:center; justify-content:space-between; padding:11px 2px;
+    border-bottom:1px solid var(--line);
+  }
+  .addon-row:last-child{border-bottom:none;}
+  .addon-name{font-size:13px; font-weight:600; color:var(--ink);}
+  .addon-price{font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);}
+  .checkbox{
+    width:21px;height:21px;border-radius:6px;border:1.5px solid var(--line); background:#fff;
+    display:flex;align-items:center;justify-content:center; cursor:pointer; flex:0 0 auto;
+  }
+  .checkbox.checked{background:var(--flame); border-color:var(--flame); color:#fff; font-size:13px; font-weight:800;}
+  .addon-left{display:flex; flex-direction:column; gap:2px;}
+  .addon-touch{display:flex; align-items:center; gap:12px; cursor:pointer;}
+
+  .qty-row{display:flex; align-items:center; justify-content:space-between; margin:18px 0 6px;}
+  .stepper{display:flex; align-items:center; gap:14px; background:#F2ECE1; border-radius:12px; padding:6px 12px;}
+  .stepper button{width:26px;height:26px;border-radius:8px;border:none;background:#fff;font-size:16px;font-weight:700;color:var(--ink);}
+  .stepper span{font-family:var(--mono); font-weight:700; min-width:14px; text-align:center;}
+
+  .sheet-cta{
+    padding:14px 22px calc(18px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line); background:var(--paper);
+  }
+  .btn-primary{
+    width:100%; border:none; border-radius:14px; padding:15px;
+    background:var(--flame); color:#fff; font-weight:800; font-size:14px;
+    display:flex; align-items:center; justify-content:space-between; cursor:pointer;
+  }
+  .btn-primary:active{background:var(--flame-dark);}
+  .btn-secondary{
+    width:100%; border:1.5px solid var(--ink); border-radius:14px; padding:14px;
+    background:transparent; color:var(--ink); font-weight:800; font-size:13.5px; cursor:pointer;
+  }
+
+  /* ---------- bottom nav ---------- */
+  .tabbar{
+    flex:0 0 auto; display:flex; padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+    background:#fff; border-top:1px solid var(--line);
+  }
+  .tab{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0;
+    color:#B7ABA0; cursor:pointer; position:relative; background:none; border:none; font-family:var(--body);
+  }
+  .tab.active{color:var(--flame);}
+  .tab-icon{font-size:19px;}
+  .tab-label{font-size:10px; font-weight:700;}
+  .tab-badge{
+    position:absolute; top:0px; right:26%; background:var(--flame); color:#fff; font-size:9px; font-weight:800;
+    width:15px;height:15px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- section titles ---------- */
+  .section-title{font-family:var(--display); font-size:20px; color:var(--ink); padding:14px 20px 12px;}
+  .section-sub{font-size:12px; color:var(--ink-soft); padding:0 20px 14px; margin-top:-10px;}
+
+  /* ---------- cart ---------- */
+  .cart-item{
+    display:flex; gap:12px; padding:12px 20px; border-bottom:1px solid var(--line); align-items:center;
+  }
+  .cart-photo{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px; flex:0 0 auto;}
+  .cart-info{flex:1; min-width:0;}
+  .cart-name{font-size:13px; font-weight:700; color:var(--ink);}
+  .cart-mod{font-size:11px; color:var(--ink-soft); margin-top:1px;}
+  .cart-right{display:flex; flex-direction:column; align-items:flex-end; gap:6px;}
+  .cart-price{font-family:var(--mono); font-weight:700; font-size:13px; color:var(--ink);}
+  .mini-stepper{display:flex; align-items:center; gap:8px; background:#F2ECE1; border-radius:9px; padding:3px 8px;}
+  .mini-stepper button{border:none;background:none;font-weight:800; font-size:14px; color:var(--ink);}
+  .mini-stepper span{font-family:var(--mono); font-size:12px; font-weight:700; min-width:12px; text-align:center;}
+
+  .summary-block{padding:16px 20px; background:#fff; margin:10px 16px 16px; border-radius:16px; border:1px solid var(--line);}
+  .summary-row{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-soft); padding:4px 0;}
+  .summary-row.total{border-top:1px dashed var(--line); margin-top:8px; padding-top:10px; font-weight:800; color:var(--ink); font-size:14px;}
+  .summary-row.total span:last-child{font-family:var(--mono);}
+  .empty-state{padding:60px 30px; text-align:center;}
+  .empty-emoji{font-size:44px; margin-bottom:14px;}
+  .empty-title{font-family:var(--display); font-size:15px; color:var(--ink); margin-bottom:6px;}
+  .empty-text{font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+
+  .bottom-bar{
+    position:sticky; bottom:0; background:var(--paper); border-top:1px solid var(--line);
+    padding:14px 20px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- checkout ---------- */
+  .field-block{padding:0 20px 18px;}
+  .toggle-row{display:flex; gap:8px; margin:0 20px 18px;}
+  .toggle-opt{
+    flex:1; text-align:center; padding:12px; border-radius:13px; border:1.5px solid var(--line);
+    font-weight:700; font-size:13px; background:#fff; color:var(--ink-soft); cursor:pointer;
+  }
+  .toggle-opt.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+  .point-card{
+    border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; cursor:pointer; background:#fff;
+  }
+  .point-card.active{border-color:var(--flame); background:#FFF3EE;}
+  .point-name{font-weight:700; font-size:13px; color:var(--ink);}
+  .point-meta{font-size:11px; color:var(--ink-soft); margin-top:3px;}
+  .input{
+    width:100%; padding:13px 14px; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+    font-size:13.5px; font-family:var(--body); color:var(--ink); margin-bottom:10px;
+  }
+  .input::placeholder{color:#B7ABA0;}
+  .pay-opt{
+    display:flex; align-items:center; gap:12px; padding:13px 14px; border:1.5px solid var(--line);
+    border-radius:13px; margin-bottom:9px; cursor:pointer; background:#fff;
+  }
+  .pay-opt.active{border-color:var(--flame); background:#FFF3EE;}
+  .radio-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line); flex:0 0 auto; display:flex;align-items:center;justify-content:center;}
+  .radio-dot.active{border-color:var(--flame);}
+  .radio-dot.active::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--flame);}
+  .pay-label{font-size:13px; font-weight:600; color:var(--ink);}
+
+  /* ---------- order status / ticket ---------- */
+  .ticket-wrap{padding:22px 20px 10px;}
+  .ticket{
+    background:var(--paper); border-radius:4px; padding:22px 20px 26px; position:relative;
+    box-shadow:0 10px 30px -12px rgba(0,0,0,.25);
+  }
+  .ticket::before, .ticket::after{
+    content:''; position:absolute; left:0; right:0; height:14px;
+    background: radial-gradient(circle, var(--bg-cream) 6px, transparent 7px);
+    background-size:16px 16px; background-position:0 -1px;
+  }
+  .ticket::before{top:-7px;}
+  .ticket::after{bottom:-7px; transform:rotate(180deg);}
+  .ticket-order{font-family:var(--mono); font-size:11px; color:var(--ink-soft); text-align:center; letter-spacing:.08em;}
+  .ticket-num{font-family:var(--display); font-size:25px; text-align:center; margin:6px 0 4px; color:var(--ink);}
+  .stamp{
+    display:inline-block; margin:8px auto 16px; padding:6px 16px; border:2.5px solid var(--flame); color:var(--flame-dark);
+    font-family:var(--display); font-size:12.5px; letter-spacing:.06em; transform:rotate(-3deg); border-radius:6px;
+  }
+  .stamp-wrap{text-align:center;}
+  .steps{display:flex; justify-content:space-between; padding:6px 4px 4px; position:relative;}
+  .steps::before{
+    content:''; position:absolute; top:13px; left:24px; right:24px; height:2px; background:var(--line);
+  }
+  .step{display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; position:relative; z-index:2;}
+  .step-dot{width:26px;height:26px;border-radius:50%; background:var(--line); display:flex;align-items:center;justify-content:center; font-size:12px; color:#fff; font-weight:800;}
+  .step-dot.done{background:var(--success);}
+  .step-dot.now{background:var(--flame); box-shadow:0 0 0 5px #FFE3D6;}
+  .step-label{font-size:9px; font-weight:700; color:var(--ink-soft); text-align:center; max-width:60px;}
+  .step-label.active{color:var(--ink);}
+  .ticket-divider{border-top:1px dashed var(--line); margin:20px 0 14px;}
+  .ticket-line{display:flex; justify-content:space-between; font-size:11.5px; padding:4px 0; color:var(--ink-soft);}
+  .ticket-line b{color:var(--ink); font-family:var(--mono); font-weight:700;}
+  .eta{
+    background:#fff; margin:16px 20px 0; border-radius:14px; padding:14px 16px; border:1px solid var(--line);
+    display:flex; align-items:center; gap:12px;
+  }
+  .eta-emoji{font-size:24px;}
+  .eta-title{font-size:12.5px; font-weight:700; color:var(--ink);}
+  .eta-sub{font-size:11px; color:var(--ink-soft); margin-top:1px;}
+
+  /* ---------- profile ---------- */
+  .profile-head{padding:10px 20px 20px; display:flex; align-items:center; gap:14px;}
+  .avatar{
+    width:56px;height:56px;border-radius:16px; background:linear-gradient(135deg,var(--flame),var(--amber));
+    display:flex;align-items:center;justify-content:center; color:#fff; font-family:var(--display); font-size:20px;
+  }
+  .profile-name{font-family:var(--display); font-size:15px; color:var(--ink);}
+  .profile-phone{font-size:12px; color:var(--ink-soft); margin-top:2px; font-family:var(--mono);}
+  .loyalty-card{
+    margin:0 20px 20px; padding:16px 18px; border-radius:16px; color:#fff;
+    background:linear-gradient(120deg, var(--brown), var(--ink));
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .loyalty-pts{font-family:var(--display); font-size:21px;}
+  .loyalty-label{font-size:10px; letter-spacing:.08em; text-transform:uppercase; opacity:.7; margin-top:2px;}
+  .loyalty-tag{font-size:10px; background:rgba(255,255,255,.12); padding:5px 10px; border-radius:100px; font-weight:700;}
+  .history-item{
+    margin:0 20px 12px; padding:14px 16px; border-radius:16px; background:#fff; border:1px solid var(--line);
+  }
+  .history-top{display:flex; justify-content:space-between; margin-bottom:8px;}
+  .history-date{font-size:11px; color:var(--ink-soft);}
+  .history-status{font-size:10px; font-weight:800; color:var(--success);}
+  .history-items{font-size:12.5px; color:var(--ink); line-height:1.5; margin-bottom:10px;}
+  .history-foot{display:flex; justify-content:space-between; align-items:center;}
+  .history-price{font-family:var(--mono); font-weight:700; font-size:13px;}
+  .repeat-btn{
+    border:1.5px solid var(--ink); background:#fff; border-radius:100px; padding:7px 13px; font-size:11px; font-weight:800; cursor:pointer; color:var(--ink);
+  }
+
+  .toast{
+    position:absolute; left:20px; right:20px; bottom:96px; background:var(--ink); color:#fff; padding:12px 16px;
+    border-radius:12px; font-size:12.5px; font-weight:600; text-align:center; z-index:120; opacity:0; pointer-events:none;
+    transition:.25s;
+  }
+  .toast.show{opacity:1; transform:translateY(-4px);}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="stage-label">Shawarma Express · iOS · інтерактивний прототип · UA</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="statusbar"><span>9:41</span><span>🔥 100%</span></div>
+      <div class="app-body" id="appBody"></div>
+      <div class="tabbar" id="tabbar">
+        <button class="tab" data-tab="menu"><span class="tab-icon">🧾</span><span class="tab-label">Меню</span></button>
+        <button class="tab" data-tab="cart" style="position:relative"><span class="tab-icon">🛍️</span><span class="tab-label">Кошик</span><span class="tab-badge" id="cartBadge" style="display:none">0</span></button>
+        <button class="tab" data-tab="orders"><span class="tab-icon">📋</span><span class="tab-label">Замовлення</span></button>
+        <button class="tab" data-tab="profile"><span class="tab-icon">👤</span><span class="tab-label">Профіль</span></button>
+      </div>
+      <div class="sheet-overlay" id="sheetOverlay"><div class="sheet" id="sheetContent"></div></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ ЖИВІ ДАНІ З СЕРВЕРА ============
+   На відміну від офлайн-версії прототипу (02-web-prototype), тут CATEGORIES/
+   ITEMS/POINTS не захардкоджені, а завантажуються через fetch з demo-server
+   (той самий контракт API, що і бойовий бекенд — див. 04-backend-api/docs/API.md).
+   Оформлення замовлення теж реальне: POST на сервер, сервер перераховує ціну. */
+
+const API = '/api/v1';
+
+// Кольори карток — на бекенді цього поля немає (це суто UI), тому підбираємо
+// по категорії локально, як просту мапу.
+const CATEGORY_BG = {
+  shaurma: '#FFE9DC', rolls: '#FBE7D0', potato: '#FFF1CE',
+  drinks: '#F0DCD3', sauces: '#F5F0E4', desserts: '#E9D9CE',
+};
+
+let CATEGORIES = [];
+let ITEMS = [];
+let POINTS = [];
+
+async function loadCatalog() {
+  const [categoriesRes, itemsRes, pointsRes] = await Promise.all([
+    fetch(`${API}/categories`).then(r => r.json()),
+    fetch(`${API}/menu-items`).then(r => r.json()),
+    fetch(`${API}/points`).then(r => r.json()),
+  ]);
+
+  CATEGORIES = categoriesRes.map(c => ({ id: c.id, name: c.name }));
+  ITEMS = itemsRes.map(i => ({
+    id: i.id,
+    cat: i.categoryId,
+    name: i.name,
+    desc: i.description,
+    emoji: i.emoji || '🌯',
+    bg: CATEGORY_BG[i.categoryId] || '#F5F0E4',
+    out: !!i.isOutOfStock,
+    sizes: i.sizes.map(s => ({ label: s.label, sub: s.sublabel || '', price: s.price })),
+    addons: i.addons.map(a => ({ name: a.name, price: a.price })),
+  }));
+  POINTS = pointsRes.map(p => ({
+    id: p.id, name: p.name, addr: p.address,
+    hours: `${p.workingHoursFrom}–${p.workingHoursTo}`,
+  }));
+}
+
+
+/* ============ СТАН ============ */
+let state = {
+  tab:'menu',
+  activeCat:'shaurma',
+  cart:[], // {itemId, size, addons:[names], qty}
+  activeItem:null,
+  draft:{sizeIdx:0, addons:[], qty:1},
+  checkout:{mode:'pickup', pointId:'p1', address:'', name:'', phone:'', pay:'card'},
+  orders:[],
+  currentOrder:null,
+  orderStep:0,
+};
+
+const money = n => n.toLocaleString('uk-UA') + ' ₴';
+function findItem(id){ return ITEMS.find(i=>i.id===id); }
+
+/* ============ РЕНДЕР ЕКРАНІВ ============ */
+function render(){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===state.tab));
+  const badge = document.getElementById('cartBadge');
+  const cartCount = state.cart.reduce((s,c)=>s+c.qty,0);
+  badge.style.display = cartCount>0 ? 'flex':'none';
+  badge.textContent = cartCount;
+
+  const body = document.getElementById('appBody');
+  if(state.tab==='menu') body.innerHTML = renderMenu();
+  else if(state.tab==='cart') body.innerHTML = renderCart();
+  else if(state.tab==='orders') body.innerHTML = renderOrders();
+  else if(state.tab==='profile') body.innerHTML = renderProfile();
+  attachBodyEvents();
+}
+
+function renderMenu(){
+  const chips = CATEGORIES.map(c=>`<div class="chip ${c.id===state.activeCat?'active':''}" data-cat="${c.id}">${c.name}</div>`).join('');
+  const items = ITEMS.filter(i=>i.cat===state.activeCat).map(i=>`
+    <div class="item-card" data-open="${i.id}">
+      ${i.out?'<div class="badge-out">Немає в наявності</div>':''}
+      <div class="item-photo" style="background:${i.bg}">${i.emoji}</div>
+      <div class="item-name">${i.name}</div>
+      <div class="item-desc">${i.desc}</div>
+      <div class="item-foot">
+        <div class="item-price">від ${money(i.sizes[0].price)}</div>
+        <button class="add-btn" data-open="${i.id}">+</button>
+      </div>
+    </div>`).join('');
+  return `
+    <div class="topbar">
+      <div class="brand"><div class="brand-mark">Ш</div><div class="brand-name">Shawarma Express</div></div>
+      <div class="pin">📍 <b>Хрещатик</b></div>
+    </div>
+    <div class="chips">${chips}</div>
+    <div class="grid">${items}</div>
+  `;
+}
+
+function renderCart(){
+  if(state.cart.length===0){
+    return `
+      <div class="section-title">Кошик</div>
+      <div class="empty-state">
+        <div class="empty-emoji">🛍️</div>
+        <div class="empty-title">Поки що порожньо</div>
+        <div class="empty-text">Загляньте в меню та зберіть замовлення —<br>улюблену шаурму можна налаштувати під себе.</div>
+      </div>`;
+  }
+  const rows = state.cart.map((c,idx)=>{
+    const item = findItem(c.itemId);
+    const size = item.sizes[c.sizeIdx];
+    const addonsTotal = c.addons.reduce((s,a)=>s+a.price,0);
+    const unit = size.price + addonsTotal;
+    const modText = [size.label!=='Стандарт'?size.label:null, ...c.addons.map(a=>a.name)].filter(Boolean).join(' · ') || 'Без добавок';
+    return `
+      <div class="cart-item">
+        <div class="cart-photo" style="background:${item.bg}">${item.emoji}</div>
+        <div class="cart-info">
+          <div class="cart-name">${item.name}</div>
+          <div class="cart-mod">${modText}</div>
+        </div>
+        <div class="cart-right">
+          <div class="cart-price">${money(unit*c.qty)}</div>
+          <div class="mini-stepper">
+            <button data-cartdec="${idx}">−</button>
+            <span>${c.qty}</span>
+            <button data-cartinc="${idx}">+</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const subtotal = cartSubtotal();
+  return `
+    <div class="section-title">Кошик</div>
+    <div class="section-sub">${state.cart.reduce((s,c)=>s+c.qty,0)} позицій</div>
+    ${rows}
+    <div class="summary-block">
+      <div class="summary-row"><span>Сума позицій</span><span>${money(subtotal)}</span></div>
+      <div class="summary-row"><span>Доставка</span><span>Розрахується на наст. кроці</span></div>
+      <div class="summary-row total"><span>Разом</span><span>${money(subtotal)}</span></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn-primary" id="toCheckout"><span>Оформити замовлення</span><span>${money(subtotal)}</span></button>
+    </div>
+  `;
+}
+
+function cartSubtotal(){
+  return state.cart.reduce((sum,c)=>{
+    const item = findItem(c.itemId);
+    const size = item.sizes[c.sizeIdx];
+    const addonsTotal = c.addons.reduce((s,a)=>s+a.price,0);
+    return sum + (size.price+addonsTotal)*c.qty;
+  },0);
+}
+
+function renderCheckout(){
+  const subtotal = cartSubtotal();
+  const deliveryFee = state.checkout.mode==='delivery' ? 39 : 0;
+  const total = subtotal + deliveryFee;
+  const points = POINTS.map(p=>`
+    <div class="point-card ${state.checkout.pointId===p.id?'active':''}" data-point="${p.id}">
+      <div class="point-name">${p.name}</div>
+      <div class="point-meta">${p.addr} · ${p.hours}</div>
+    </div>`).join('');
+
+  return `
+    <div class="topbar" style="padding-top:6px">
+      <button class="chip" id="backToCart" style="font-size:12px">← Назад</button>
+      <div style="font-family:var(--display); font-size:13.5px;">Оформлення</div>
+      <div style="width:56px"></div>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-opt ${state.checkout.mode==='pickup'?'active':''}" data-mode="pickup">Самовивіз</div>
+      <div class="toggle-opt ${state.checkout.mode==='delivery'?'active':''}" data-mode="delivery">Доставка</div>
+    </div>
+
+    ${state.checkout.mode==='pickup' ? `
+      <div class="field-block">
+        <div class="group-label">Оберіть точку</div>
+        ${points}
+      </div>
+    ` : `
+      <div class="field-block">
+        <div class="group-label">Адреса доставки</div>
+        <input class="input" id="addrInput" placeholder="Вулиця, будинок, квартира" value="${state.checkout.address}">
+        <div style="font-size:11px; color:var(--ink-soft); padding:2px 2px 4px;">Доставляємо в радіусі 6 км від найближчої точки</div>
+      </div>
+    `}
+
+    <div class="field-block">
+      <div class="group-label">Контакти</div>
+      <input class="input" id="nameInput" placeholder="Ім'я" value="${state.checkout.name}">
+      <input class="input" id="phoneInput" placeholder="+380 __ ___ __ __" value="${state.checkout.phone}">
+    </div>
+
+    <div class="field-block">
+      <div class="group-label">Оплата</div>
+      <div class="pay-opt ${state.checkout.pay==='card'?'active':''}" data-pay="card">
+        <div class="radio-dot ${state.checkout.pay==='card'?'active':''}"></div>
+        <div class="pay-label">Карткою в застосунку</div>
+      </div>
+      <div class="pay-opt ${state.checkout.pay==='applepay'?'active':''}" data-pay="applepay">
+        <div class="radio-dot ${state.checkout.pay==='applepay'?'active':''}"></div>
+        <div class="pay-label"> Apple Pay</div>
+      </div>
+      <div class="pay-opt ${state.checkout.pay==='cash'?'active':''}" data-pay="cash">
+        <div class="radio-dot ${state.checkout.pay==='cash'?'active':''}"></div>
+        <div class="pay-label">При отриманні</div>
+      </div>
+    </div>
+
+    <div class="summary-block">
+      <div class="summary-row"><span>Сума позицій</span><span>${money(subtotal)}</span></div>
+      <div class="summary-row"><span>Доставка</span><span>${deliveryFee? money(deliveryFee):'—'}</span></div>
+      <div class="summary-row total"><span>Разом</span><span>${money(total)}</span></div>
+    </div>
+    <div class="bottom-bar">
+      <button class="btn-primary" id="placeOrder"><span>${state.checkout.pay==='cash'?'Підтвердити замовлення':'Оплатити'}</span><span>${money(total)}</span></button>
+    </div>
+  `;
+}
+
+function renderOrderStatus(){
+  const raw = state.currentOrder;
+  if(!raw) return renderOrders();
+  const o = formatOrderForTicket(raw);
+  const step = orderStepFromStatus(raw.status);
+
+  const steps = ['Прийнято','Готується','Готово', o.mode==='delivery'?'В дорозі':'Чекає на вас'];
+  const stepsHtml = steps.map((label,idx)=>{
+    let cls='';
+    if(idx<step) cls='done';
+    else if(idx===step) cls='now';
+    return `
+      <div class="step">
+        <div class="step-dot ${cls}">${idx<step?'✓':idx+1}</div>
+        <div class="step-label ${idx<=step?'active':''}">${label}</div>
+      </div>`;
+  }).join('');
+
+  const stampText = ['ПРИЙНЯТО','ГОТУЄТЬСЯ','ГОТОВО', o.mode==='delivery'?'В ДОРОЗІ':'ЗАБИРАЙТЕ'][step];
+
+  return `
+    <div class="topbar" style="padding-top:6px">
+      <button class="chip" id="backToMenuFromStatus" style="font-size:12px">← До меню</button>
+      <div style="font-family:var(--display); font-size:13.5px;">Статус замовлення</div>
+      <div style="width:56px"></div>
+    </div>
+    <div class="ticket-wrap">
+      <div class="ticket">
+        <div class="ticket-order">ЗАМОВЛЕННЯ</div>
+        <div class="ticket-num">${o.id}</div>
+        <div class="stamp-wrap"><div class="stamp">${stampText}</div></div>
+        <div class="steps">${stepsHtml}</div>
+        <div class="ticket-divider"></div>
+        ${o.lines.map(l=>`<div class="ticket-line"><span>${l.name}</span><b>${money(l.price)}</b></div>`).join('')}
+        <div class="ticket-divider"></div>
+        <div class="ticket-line"><span>Спосіб отримання</span><b>${o.mode==='delivery'?'Доставка':'Самовивіз'}</b></div>
+        <div class="ticket-line"><span>${o.mode==='delivery'?'Адреса':'Точка'}</span><b style="font-family:var(--body); font-weight:700;">${o.place}</b></div>
+        <div class="ticket-line"><span>Разом</span><b>${money(o.total)}</b></div>
+      </div>
+    </div>
+    <div class="eta">
+      <div class="eta-emoji">⏱️</div>
+      <div>
+        <div class="eta-title">${step<3 ? 'Орієнтовно готово за 12–15 хв' : (o.mode==='delivery' ? 'Кур\'єр вже в дорозі до вас' : 'Замовлення чекає на вас на точці')}</div>
+        <div class="eta-sub">Повідомимо push-сповіщенням при зміні статусу</div>
+      </div>
+    </div>
+    <div style="padding:16px 20px 24px; text-align:center;">
+      <button class="btn-secondary" id="advanceStatus" ${raw.status==='COMPLETED'?'disabled':''}>Симулювати: наступний статус →</button>
+    </div>
+  `;
+}
+
+function renderOrders(){
+  if(state.orders.length===0){
+    return `<div class="section-title">Замовлення</div><div class="empty-state"><div class="empty-emoji">📋</div><div class="empty-title">Замовлень поки немає</div></div>`;
+  }
+  const rows = state.orders.map((o,idx)=>`
+    <div class="history-item">
+      <div class="history-top">
+        <div class="history-date">${o.date} · ${o.id}</div>
+        <div class="history-status">${o.status}</div>
+      </div>
+      <div class="history-items">${o.items}</div>
+      <div class="history-foot">
+        <div class="history-price">${money(o.total)}</div>
+        <button class="repeat-btn" data-repeat="${idx}">Повторити</button>
+      </div>
+    </div>`).join('');
+  return `<div class="section-title">Замовлення</div><div class="section-sub">Історія та повтор в один тап</div>${rows}`;
+}
+
+function renderProfile(){
+  return `
+    <div class="section-title">Профіль</div>
+    <div class="profile-head">
+      <div class="avatar">А</div>
+      <div><div class="profile-name">Аліна Петренко</div><div class="profile-phone">+380 67 123 45 67</div></div>
+    </div>
+    <div class="loyalty-card">
+      <div><div class="loyalty-pts">340</div><div class="loyalty-label">бонусних балів</div></div>
+      <div class="loyalty-tag">скоро: знижки</div>
+    </div>
+    <div class="field-block">
+      <div class="group-label">Останні замовлення</div>
+    </div>
+    ${state.orders.slice(0,2).map(o=>`
+      <div class="history-item">
+        <div class="history-top"><div class="history-date">${o.date}</div><div class="history-status">${o.status}</div></div>
+        <div class="history-items">${o.items}</div>
+      </div>`).join('')}
+    <div style="height:16px"></div>
+  `;
+}
+
+/* ============ МОДАЛКА ТОВАРУ ============ */
+function openItemSheet(id){
+  const item = findItem(id);
+  if(item.out) return;
+  state.activeItem = id;
+  state.draft = {sizeIdx:0, addons:[], qty:1};
+  document.getElementById('sheetOverlay').classList.add('open');
+  renderSheet();
+}
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('open');
+  state.activeItem=null;
+}
+function renderSheet(){
+  const item = findItem(state.activeItem);
+  const d = state.draft;
+  const sizeHtml = item.sizes.length>1 ? `
+    <div class="group-label">Розмір</div>
+    <div class="size-row">
+      ${item.sizes.map((s,i)=>`
+        <div class="size-pill ${d.sizeIdx===i?'active':''}" data-size="${i}">${s.label}${s.sub?`<small>${s.sub}</small>`:''}<small>${money(s.price)}</small></div>
+      `).join('')}
+    </div>` : '';
+  const addonsHtml = item.addons.length>0 ? `
+    <div class="group-label">Добавки</div>
+    <div style="margin-bottom:8px;">
+      ${item.addons.map((a,i)=>`
+        <div class="addon-row">
+          <div class="addon-touch" data-addon="${i}">
+            <div class="checkbox ${d.addons.includes(i)?'checked':''}">${d.addons.includes(i)?'✓':''}</div>
+            <div class="addon-left"><div class="addon-name">${a.name}</div></div>
+          </div>
+          <div class="addon-price">+${money(a.price)}</div>
+        </div>
+      `).join('')}
+    </div>` : '';
+
+  const unit = item.sizes[d.sizeIdx].price + d.addons.reduce((s,i)=>s+item.addons[i].price,0);
+  const total = unit * d.qty;
+
+  document.getElementById('sheetContent').innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="sheet-scroll">
+      <div class="sheet-photo" style="background:${item.bg}; font-size:64px;">${item.emoji}</div>
+      <div class="sheet-title">${item.name}</div>
+      <div class="sheet-desc">${item.desc}</div>
+      ${sizeHtml}
+      ${addonsHtml}
+      <div class="qty-row">
+        <div class="group-label" style="margin:0;">Кількість</div>
+        <div class="stepper">
+          <button id="qtyDec">−</button><span>${d.qty}</span><button id="qtyInc">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-cta">
+      <button class="btn-primary" id="addToCart"><span>Додати в кошик</span><span>${money(total)}</span></button>
+    </div>
+  `;
+  bindSheetEvents();
+}
+function bindSheetEvents(){
+  document.querySelectorAll('[data-size]').forEach(el=>el.onclick=()=>{state.draft.sizeIdx=+el.dataset.size; renderSheet();});
+  document.querySelectorAll('[data-addon]').forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.addon;
+    const pos = state.draft.addons.indexOf(i);
+    if(pos>-1) state.draft.addons.splice(pos,1); else state.draft.addons.push(i);
+    renderSheet();
+  });
+  const dec=document.getElementById('qtyDec'), inc=document.getElementById('qtyInc');
+  if(dec) dec.onclick=()=>{ if(state.draft.qty>1){state.draft.qty--; renderSheet();} };
+  if(inc) inc.onclick=()=>{ state.draft.qty++; renderSheet(); };
+  const addBtn=document.getElementById('addToCart');
+  if(addBtn) addBtn.onclick=()=>{
+    const item = findItem(state.activeItem);
+    state.cart.push({
+      itemId:item.id,
+      sizeIdx:state.draft.sizeIdx,
+      addons: state.draft.addons.map(i=>item.addons[i]),
+      qty: state.draft.qty
+    });
+    closeSheet();
+    showToast('Додано в кошик');
+    render();
+  };
+}
+
+/* ============ TOAST ============ */
+let toastTimer;
+function showToast(text){
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+/* ============ ПОДІЇ ============ */
+document.getElementById('tabbar').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  state.tab = btn.dataset.tab;
+  render();
+});
+
+document.getElementById('sheetOverlay').addEventListener('click', e=>{
+  if(e.target.id==='sheetOverlay') closeSheet();
+});
+
+function attachBodyEvents(){
+  const body = document.getElementById('appBody');
+
+  body.querySelectorAll('[data-cat]').forEach(el=>el.onclick=()=>{ state.activeCat=el.dataset.cat; render(); });
+  body.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openItemSheet(el.dataset.open));
+
+  body.querySelectorAll('[data-cartinc]').forEach(el=>el.onclick=()=>{ state.cart[+el.dataset.cartinc].qty++; render(); });
+  body.querySelectorAll('[data-cartdec]').forEach(el=>el.onclick=()=>{
+    const idx=+el.dataset.cartdec;
+    state.cart[idx].qty--;
+    if(state.cart[idx].qty<=0) state.cart.splice(idx,1);
+    render();
+  });
+
+  const toCheckout = document.getElementById('toCheckout');
+  if(toCheckout) toCheckout.onclick=()=>{
+    document.getElementById('appBody').innerHTML = renderCheckout();
+    attachCheckoutEvents();
+  };
+
+  body.querySelectorAll('[data-repeat]').forEach(el=>el.onclick=()=>{
+    state.cart = [{itemId:'sh1', sizeIdx:1, addons:[], qty:1}];
+    state.tab='cart';
+    showToast('Замовлення повторено — перевірте кошик');
+    render();
+  });
+}
+
+function attachCheckoutEvents(){
+  const body = document.getElementById('appBody');
+  const back = document.getElementById('backToCart');
+  if(back) back.onclick=()=>{ state.tab='cart'; render(); };
+
+  body.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>{
+    state.checkout.mode = el.dataset.mode;
+    document.getElementById('appBody').innerHTML = renderCheckout();
+    attachCheckoutEvents();
+  });
+  body.querySelectorAll('[data-point]').forEach(el=>el.onclick=()=>{
+    state.checkout.pointId = el.dataset.point;
+    document.getElementById('appBody').innerHTML = renderCheckout();
+    attachCheckoutEvents();
+  });
+  body.querySelectorAll('[data-pay]').forEach(el=>el.onclick=()=>{
+    state.checkout.pay = el.dataset.pay;
+    document.getElementById('appBody').innerHTML = renderCheckout();
+    attachCheckoutEvents();
+  });
+  const addr = document.getElementById('addrInput');
+  if(addr) addr.oninput=()=>{ state.checkout.address = addr.value; };
+  const nm = document.getElementById('nameInput');
+  if(nm) nm.oninput=()=>{ state.checkout.name = nm.value; };
+  const ph = document.getElementById('phoneInput');
+  if(ph) ph.oninput=()=>{ state.checkout.phone = ph.value; };
+
+  const place = document.getElementById('placeOrder');
+  if(place) place.onclick=async ()=>{
+    place.disabled = true;
+    place.textContent = 'Оформлюємо…';
+
+    const payload = {
+      mode: state.checkout.mode === 'delivery' ? 'DELIVERY' : 'PICKUP',
+      pointId: state.checkout.mode === 'pickup' ? state.checkout.pointId : undefined,
+      deliveryAddress: state.checkout.mode === 'delivery' ? (state.checkout.address || undefined) : undefined,
+      contactName: state.checkout.name || 'Гість',
+      contactPhone: state.checkout.phone || '+380000000000',
+      paymentMethod: state.checkout.pay === 'card' ? 'CARD' : state.checkout.pay === 'applepay' ? 'APPLE_PAY' : 'CASH',
+      lines: state.cart.map(c => {
+        const item = findItem(c.itemId);
+        const size = item.sizes[c.sizeIdx];
+        return {
+          menuItemId: c.itemId,
+          sizeLabel: size.label,
+          addonNames: c.addons.map(a => a.name),
+          quantity: c.qty,
+        };
+      }),
+    };
+
+    try {
+      const res = await fetch(`${API}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Не вдалося оформити замовлення');
+      }
+      const serverOrder = await res.json();
+
+      state.currentOrder = serverOrder;
+      state.cart = [];
+      await loadOrders();
+      document.getElementById('appBody').innerHTML = renderOrderStatus();
+      bindStatusEvents();
+    } catch (e) {
+      showToast(e.message || 'Помилка сервера');
+      place.disabled = false;
+      place.textContent = state.checkout.pay==='cash'?'Підтвердити замовлення':'Оплатити';
+    }
+  };
+}
+
+/* ============ АДАПТЕР СЕРВЕРНИХ ЗАМОВЛЕНЬ ============
+   Сервер віддає mode: 'PICKUP'/'DELIVERY' і status: enum ACCEPTED/PREPARING/
+   READY/IN_PROGRESS/COMPLETED. Локальний рендер очікує lowercase mode і крок
+   (0-3) — адаптуємо тут в одному місці. */
+
+const STATUS_ORDER = ['ACCEPTED', 'PREPARING', 'READY', 'IN_PROGRESS'];
+const STATUS_LABELS_UK = {
+  ACCEPTED: 'Прийнято', PREPARING: 'Готується', READY: 'Готово',
+  IN_PROGRESS: 'В дорозі', COMPLETED: 'Виконано', CANCELLED: 'Скасовано',
+};
+
+function orderStepFromStatus(status) {
+  if (status === 'COMPLETED') return 3;
+  const idx = STATUS_ORDER.indexOf(status);
+  return idx === -1 ? 0 : idx;
+}
+
+function formatOrderForTicket(serverOrder) {
+  return {
+    id: '#' + serverOrder.orderNumber,
+    mode: serverOrder.mode === 'DELIVERY' ? 'delivery' : 'pickup',
+    place: serverOrder.mode === 'DELIVERY'
+      ? (serverOrder.deliveryAddress || 'Адресу не вказано')
+      : (serverOrder.point ? serverOrder.point.name : ''),
+    lines: serverOrder.lines.map(l => ({ name: `${l.name} ×${l.quantity}`, price: l.totalPrice })),
+    total: serverOrder.total,
+    status: serverOrder.status,
+  };
+}
+
+async function loadOrders() {
+  const res = await fetch(`${API}/orders`);
+  const serverOrders = await res.json();
+  state.orders = serverOrders.map(o => ({
+    id: '#' + o.orderNumber,
+    date: new Date(o.createdAt).toLocaleString('uk-UA', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }),
+    status: STATUS_LABELS_UK[o.status] || o.status,
+    items: o.lines.map(l => `${l.name} ×${l.quantity}`).join(', '),
+    total: o.total,
+    _raw: o,
+  }));
+}
+
+function bindStatusEvents(){
+  const back = document.getElementById('backToMenuFromStatus');
+  if(back) back.onclick=()=>{ state.tab='menu'; state.currentOrder=null; render(); };
+
+  const adv = document.getElementById('advanceStatus');
+  if(adv) adv.onclick=async ()=>{
+    const current = state.currentOrder;
+    const idx = STATUS_ORDER.indexOf(current.status);
+    const next = idx === -1 || idx === STATUS_ORDER.length - 1 ? 'COMPLETED' : STATUS_ORDER[idx + 1];
+
+    adv.disabled = true;
+    try {
+      const res = await fetch(`${API}/orders/${current.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next }),
+      });
+      state.currentOrder = await res.json();
+      await loadOrders();
+      document.getElementById('appBody').innerHTML = renderOrderStatus();
+      bindStatusEvents();
+    } catch (e) {
+      showToast('Помилка оновлення статусу');
+      adv.disabled = false;
+    }
+  };
+}
+
+/* ============ СТАРТ ============ */
+async function init() {
+  document.getElementById('appBody').innerHTML = '<div class="empty-state"><div class="empty-emoji">🔥</div><div class="empty-title">Завантаження меню…</div></div>';
+  try {
+    await loadCatalog();
+    await loadOrders();
+    render();
+  } catch (e) {
+    document.getElementById('appBody').innerHTML = '<div class="empty-state"><div class="empty-emoji">⚠️</div><div class="empty-title">Немає зв\'язку з сервером</div><div class="empty-text">Переконайтесь, що demo-server запущено (npm start), і оновіть сторінку.</div></div>';
+  }
+}
+init();
+</script>
+</body>
+</html>
+
