@@ -437,8 +437,10 @@ let state = {
   draft:{sizeIdx:0, addons:[], qty:1},
   checkout:{mode:'pickup', pointId:'p1', address:'', name:'', phone:'', pay:'card'},
   orders:[
-    {id:'#1042', date:'28 червня, 19:12', status:'Виконано', items:'Шаурма Класична M, Кола 0.5', total:164},
-    {id:'#1031', date:'21 червня, 13:04', status:'Виконано', items:'Рол Гострий, Картопля фрі', total:184},
+    {id:'#1042', date:'28 червня, 19:12', status:'Виконано', items:'Шаурма Класична M, Кола 0.5', total:164,
+      cartLines:[{itemId:'sh1', sizeIdx:1, addons:[], qty:1},{itemId:'d1', sizeIdx:0, addons:[], qty:1}]},
+    {id:'#1031', date:'21 червня, 13:04', status:'Виконано', items:'Рол Гострий, Картопля фрі', total:184,
+      cartLines:[{itemId:'r2', sizeIdx:0, addons:[], qty:1},{itemId:'p1', sizeIdx:0, addons:[], qty:1}]},
   ],
   currentOrder:null,
   orderStep:0,
@@ -478,8 +480,8 @@ function renderMenu(){
     </div>`).join('');
   return `
     <div class="topbar">
-      <div class="brand"><div class="brand-mark">Ш</div><div class="brand-name">Shawarma Express</div></div>
-      <div class="pin">📍 <b>Хрещатик</b></div>
+      <div class="brand"><div class="brand-mark"><svg viewBox="0 0 100 100" width="19" height="19"><path d="M50,16 C62,28 72,38 71,50 C70,64 61,75 49,75 C37,75 28,64 29,50 C30,38 40,28 50,16 Z" fill="#fff"/></svg></div><div class="brand-name">Shawarma Express</div></div>
+      <div class="pin">🪐 <b>Хрещатик</b></div>
     </div>
     <div class="chips">${chips}</div>
     <div class="grid">${items}</div>
@@ -834,9 +836,25 @@ function attachBodyEvents(){
   };
 
   body.querySelectorAll('[data-repeat]').forEach(el=>el.onclick=()=>{
-    state.cart = [{itemId:'sh1', sizeIdx:1, addons:[], qty:1}];
-    state.tab='cart';
-    showToast('Замовлення повторено — перевірте кошик');
+    const idx = +el.dataset.repeat;
+    const order = state.orders[idx];
+    const lines = order && order.cartLines;
+    if (!lines || lines.length === 0) {
+      showToast('Не вдалося повторити замовлення');
+      return;
+    }
+    // Товар міг зникнути з меню (сезонна позиція) — такі рядки пропускаємо,
+    // а не обриваємо весь повтор замовлення.
+    const restored = lines.filter(l => !!findItem(l.itemId));
+    if (restored.length === 0) {
+      showToast('Ці позиції більше недоступні в меню');
+      return;
+    }
+    state.cart = restored.map(l => ({ itemId: l.itemId, sizeIdx: l.sizeIdx, addons: l.addons, qty: l.qty }));
+    state.tab = 'cart';
+    showToast(restored.length < lines.length
+      ? 'Повторено частково — частина позицій більше недоступна'
+      : 'Замовлення повторено повністю — перевірте кошик');
     render();
   });
 }
@@ -891,7 +909,8 @@ function attachCheckoutEvents(){
     };
     state.orders.unshift({
       id: state.currentOrder.id, date:'Сьогодні, щойно', status:'В обробці',
-      items: lines.map(l=>l.name).join(', '), total
+      items: lines.map(l=>l.name).join(', '), total,
+      cartLines: state.cart.map(c => ({ itemId: c.itemId, sizeIdx: c.sizeIdx, addons: c.addons, qty: c.qty })),
     });
     state.orderStep = 0;
     state.cart = [];
