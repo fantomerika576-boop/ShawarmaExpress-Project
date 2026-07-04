@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// Фірмовий знак бренду — абстрактне «полум'я», сучасніший варіант замість
+/// літери в рамці. Той самий контур, що і в public/assets/logo.svg
+/// (веб-прототип, адмін-панель) — узгоджено по всіх поверхнях.
+struct FlameMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = rect.width / 100
+        var path = Path()
+        path.move(to: CGPoint(x: 50*s, y: 16*s))
+        path.addCurve(to: CGPoint(x: 71*s, y: 50*s), control1: CGPoint(x: 62*s, y: 28*s), control2: CGPoint(x: 72*s, y: 38*s))
+        path.addCurve(to: CGPoint(x: 49*s, y: 75*s), control1: CGPoint(x: 70*s, y: 64*s), control2: CGPoint(x: 61*s, y: 75*s))
+        path.addCurve(to: CGPoint(x: 29*s, y: 50*s), control1: CGPoint(x: 37*s, y: 75*s), control2: CGPoint(x: 28*s, y: 64*s))
+        path.addCurve(to: CGPoint(x: 50*s, y: 16*s), control1: CGPoint(x: 30*s, y: 38*s), control2: CGPoint(x: 40*s, y: 28*s))
+        path.closeSubpath()
+        return path
+    }
+}
+
 /// Чип категории меню
 struct CategoryChip: View {
     let title: String

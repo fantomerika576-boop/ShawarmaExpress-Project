@@ -8,7 +8,11 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="sidebar-brand-mark">Ш</div>
+          <div className="sidebar-brand-mark">
+            <svg viewBox="0 0 100 100" width="17" height="17">
+              <path d="M50,16 C62,28 72,38 71,50 C70,64 61,75 49,75 C37,75 28,64 29,50 C30,38 40,28 50,16 Z" fill="#fff" />
+            </svg>
+          </div>
           <div className="sidebar-brand-name">Shawarma Express</div>
         </div>
 
@@ -19,7 +23,7 @@ export default function App() {
           🧾 Меню
         </NavLink>
         <NavLink to="/points" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-          📍 Точки
+          🪐 Точки
         </NavLink>
       </aside>
 

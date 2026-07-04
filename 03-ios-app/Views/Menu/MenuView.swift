@@ -52,13 +52,13 @@ struct MenuView: View {
                     RoundedRectangle(cornerRadius: 10)
                         .fill(LinearGradient(colors: [AppTheme.flame, AppTheme.amber], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 34, height: 34)
-                    Text("Ш").foregroundColor(.white).font(AppTheme.Font.display(15))
+                    FlameMark().fill(Color.white).frame(width: 17, height: 17)
                 }
                 Text("Shawarma Express").font(AppTheme.Font.display(14)).foregroundColor(AppTheme.ink)
             }
             Spacer()
             HStack(spacing: 5) {
-                Image(systemName: "mappin.circle.fill").foregroundColor(AppTheme.inkSoft)
+                Image(systemName: "globe").foregroundColor(AppTheme.inkSoft)
                 Text("Хрещатик").font(.system(size: 11.5, weight: .bold)).foregroundColor(AppTheme.ink)
             }
         }
