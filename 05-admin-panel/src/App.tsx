@@ -23,7 +23,7 @@ export default function App() {
           🧾 Меню
         </NavLink>
         <NavLink to="/points" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-          🪐 Точки
+          🌍 Точки
         </NavLink>
       </aside>
 

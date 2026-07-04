@@ -100,7 +100,10 @@
 
   /* ---------- category chips ---------- */
   .chips{display:flex; gap:8px; padding:0 20px 14px; overflow-x:auto;}
-  .chips::-webkit-scrollbar{display:none;}
+  .chips::-webkit-scrollbar{height:4px;}
+  .chips::-webkit-scrollbar-thumb{background:var(--line); border-radius:10px;}
+  .chips::-webkit-scrollbar-track{background:transparent;}
+  .chips{scrollbar-width:thin;}
   .chip{
     flex:0 0 auto; padding:9px 15px; border-radius:100px; font-size:13px; font-weight:700;
     background:#fff; border:1.5px solid var(--line); color:var(--ink-soft); cursor:pointer;
@@ -481,7 +484,7 @@ function renderMenu(){
   return `
     <div class="topbar">
       <div class="brand"><div class="brand-mark"><svg viewBox="0 0 100 100" width="19" height="19"><path d="M50,16 C62,28 72,38 71,50 C70,64 61,75 49,75 C37,75 28,64 29,50 C30,38 40,28 50,16 Z" fill="#fff"/></svg></div><div class="brand-name">Shawarma Express</div></div>
-      <div class="pin">🪐 <b>Хрещатик</b></div>
+      <div class="pin">🌍 <b>Хрещатик</b></div>
     </div>
     <div class="chips">${chips}</div>
     <div class="grid">${items}</div>
@@ -582,9 +585,10 @@ function renderCheckout(){
     `}
 
     <div class="field-block">
-      <div class="group-label">Контакти</div>
-      <input class="input" id="nameInput" placeholder="Ім'я" value="${state.checkout.name}">
-      <input class="input" id="phoneInput" placeholder="+380 __ ___ __ __" value="${state.checkout.phone}">
+      <div class="group-label">Контакти *</div>
+      <input class="input" id="nameInput" placeholder="Ім'я *" value="${state.checkout.name}">
+      <input class="input" id="phoneInput" placeholder="+380 __ ___ __ __ *" value="${state.checkout.phone}">
+      <div style="font-size:11px; color:var(--ink-soft); padding:2px 2px 0;">* Обов'язково для оформлення замовлення</div>
     </div>
 
     <div class="field-block">
@@ -818,6 +822,16 @@ document.getElementById('sheetOverlay').addEventListener('click', e=>{
 function attachBodyEvents(){
   const body = document.getElementById('appBody');
 
+  const chipsEl = body.querySelector('.chips');
+  if (chipsEl) {
+    chipsEl.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        chipsEl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
+
   body.querySelectorAll('[data-cat]').forEach(el=>el.onclick=()=>{ state.activeCat=el.dataset.cat; render(); });
   body.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>openItemSheet(el.dataset.open));
 
@@ -888,6 +902,12 @@ function attachCheckoutEvents(){
 
   const place = document.getElementById('placeOrder');
   if(place) place.onclick=()=>{
+    const name = (state.checkout.name || '').trim();
+    const phone = (state.checkout.phone || '').trim();
+
+    if (!name) { showToast('Вкажіть ваше ім\'я'); document.getElementById('nameInput')?.focus(); return; }
+    if (phone.replace(/\D/g,'').length < 10) { showToast('Вкажіть коректний номер телефону'); document.getElementById('phoneInput')?.focus(); return; }
+
     const subtotal = cartSubtotal();
     const deliveryFee = state.checkout.mode==='delivery' ? 39 : 0;
     const total = subtotal + deliveryFee;

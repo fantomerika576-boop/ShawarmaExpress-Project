@@ -2,6 +2,7 @@ import {
   IsArray,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Min,
@@ -48,10 +49,12 @@ export class CreateOrderDto {
 
   @ApiProperty({ example: 'Аліна Петренко' })
   @IsString()
+  @IsNotEmpty({ message: "Вкажіть ім'я" })
   contactName: string;
 
   @ApiProperty({ example: '+380671234567' })
   @IsString()
+  @IsNotEmpty({ message: 'Вкажіть номер телефону' })
   contactPhone: string;
 
   @ApiProperty({ enum: PaymentMethod })

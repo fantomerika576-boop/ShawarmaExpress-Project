@@ -196,6 +196,9 @@ app.post('/api/v1/points/delivery/check-zone', (req, res) => {
 app.post('/api/v1/orders', (req, res) => {
   const { mode, pointId, deliveryAddress, contactName, contactPhone, paymentMethod, lines } = req.body;
 
+  if (!contactName || !contactName.trim()) return res.status(400).json({ message: "Вкажіть ім'я" });
+  if (!contactPhone || contactPhone.replace(/\D/g, '').length < 10) return res.status(400).json({ message: 'Вкажіть коректний номер телефону' });
+
   if (mode === 'PICKUP' && !pointId) return res.status(400).json({ message: 'Для самовивозу потрібно вказати точку' });
   if (mode === 'DELIVERY' && !deliveryAddress) return res.status(400).json({ message: 'Для доставки потрібно вказати адресу' });
   if (!Array.isArray(lines) || lines.length === 0) return res.status(400).json({ message: 'Кошик порожній' });

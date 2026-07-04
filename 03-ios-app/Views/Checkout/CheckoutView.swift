@@ -112,11 +112,13 @@ struct CheckoutView: View {
 
     private var contactsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            GroupLabel(text: "Контакти")
-            TextField("Ім'я", text: $name).textFieldStyle()
-            TextField("+380 __ ___ __ __", text: $phone)
+            GroupLabel(text: "Контакти *")
+            TextField("Ім'я *", text: $name).textFieldStyle()
+            TextField("+380 __ ___ __ __ *", text: $phone)
                 .keyboardType(.phonePad)
                 .textFieldStyle()
+            Text("* Обов'язково для оформлення замовлення")
+                .font(.system(size: 11)).foregroundColor(AppTheme.inkSoft)
         }
         .padding(.horizontal, 20)
     }
@@ -164,17 +166,33 @@ struct CheckoutView: View {
         .padding(.bottom, 16)
     }
 
+    private var isContactValid: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty
+            && phone.filter(\.isNumber).count >= 10
+    }
+
     private var bottomBar: some View {
         let title = payment == .cash ? "Підтвердити замовлення" : "Оплатити"
-        return PrimaryButton(title, trailing: formatPrice(total)) {
-            let place: String
-            if mode == .delivery {
-                place = address.isEmpty ? "Адресу не вказано" : address
-            } else {
-                place = MenuData.points.first(where: { $0.id == selectedPointId })?.name ?? ""
+        return VStack(spacing: 8) {
+            if !isContactValid {
+                Text("Вкажіть ім'я та коректний номер телефону, щоб оформити замовлення")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(AppTheme.flameDark)
+                    .multilineTextAlignment(.center)
             }
-            orderVM.placeOrder(cart: cart, mode: mode, place: place, deliveryFee: currentFee)
-            showOrderStatus = true
+            PrimaryButton(title, trailing: formatPrice(total)) {
+                guard isContactValid else { return }
+                let place: String
+                if mode == .delivery {
+                    place = address.isEmpty ? "Адресу не вказано" : address
+                } else {
+                    place = MenuData.points.first(where: { $0.id == selectedPointId })?.name ?? ""
+                }
+                orderVM.placeOrder(cart: cart, mode: mode, place: place, deliveryFee: currentFee)
+                showOrderStatus = true
+            }
+            .opacity(isContactValid ? 1 : 0.5)
+            .disabled(!isContactValid)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
