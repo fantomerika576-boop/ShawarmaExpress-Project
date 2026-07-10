@@ -11,10 +11,13 @@
 // робочий флоу (гість → сервер → адмінка) без інфраструктурного порогу входу.
 // ============================================================
 
+require('dotenv').config();
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const store = require('./data/store');
+const odoo = require('./odoo-client');
 
 const app = express();
 app.use(cors());
@@ -193,7 +196,7 @@ app.post('/api/v1/points/delivery/check-zone', (req, res) => {
 
 // ==================== ORDERS ====================
 
-app.post('/api/v1/orders', (req, res) => {
+app.post('/api/v1/orders', async (req, res) => {
   const { mode, pointId, deliveryAddress, contactName, contactPhone, paymentMethod, lines } = req.body;
 
   if (!contactName || !contactName.trim()) return res.status(400).json({ message: "Вкажіть ім'я" });
@@ -260,6 +263,19 @@ app.post('/api/v1/orders', (req, res) => {
   };
 
   store.orders.unshift(order);
+
+  // Інтеграція з Odoo: створюємо (або знаходимо за телефоном) контакт клієнта
+  // в res.partner. Якщо Odoo недоступна — замовлення все одно оформлюється,
+  // помилка інтеграції лише додається в odooSync для діагностики.
+  try {
+    const partner = await odoo.createOrFindPartner(contactName, contactPhone);
+    order.odooSync = { ok: true, partnerId: partner.id, created: partner.created };
+    console.log(`[Odoo] Контакт ${partner.created ? 'створено' : 'знайдено'}: partner id=${partner.id} (${contactName})`);
+  } catch (e) {
+    order.odooSync = { ok: false, error: e.message };
+    console.error(`[Odoo] Не вдалося синхронізувати контакт: ${e.message}`);
+  }
+
   res.status(201).json(order);
 });
 
